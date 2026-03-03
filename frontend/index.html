@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vosk STT — Speech to Text</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet" />
+    <style>
+        /* ── Reset & Base ──────────────────────────────────────────────────── */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg-0: #090b10;
+            --bg-1: #0e1118;
+            --bg-2: #151822;
+            --glass: rgba(255, 255, 255, 0.04);
+            --border: rgba(255, 255, 255, 0.08);
+            --accent: #6c63ff;
+            --accent2: #a78bfa;
+            --green: #34d399;
+            --red: #f87171;
+            --text-1: #f1f5f9;
+            --text-2: #94a3b8;
+            --text-3: #64748b;
+            --radius: 16px;
+            --shadow: 0 8px 40px rgba(0, 0, 0, .5);
+        }
+
+        html,
+        body {
+            min-height: 100vh;
+            background: var(--bg-0);
+            color: var(--text-1);
+            font-family: 'Inter', sans-serif;
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        /* ── Background gradient blobs ─────────────────────────────────────── */
+        body::before,
+        body::after {
+            content: '';
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(120px);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        body::before {
+            width: 600px;
+            height: 600px;
+            top: -200px;
+            left: -200px;
+            background: radial-gradient(circle, rgba(108, 99, 255, .18) 0%, transparent 70%);
+        }
+
+        body::after {
+            width: 500px;
+            height: 500px;
+            bottom: -150px;
+            right: -150px;
+            background: radial-gradient(circle, rgba(167, 139, 250, .15) 0%, transparent 70%);
+        }
+
+        /* ── Layout ────────────────────────────────────────────────────────── */
+        .page {
+            position: relative;
+            z-index: 1;
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 48px 24px 80px;
+            display: flex;
+            flex-direction: column;
+            gap: 32px;
+        }
+
+        /* ── Header ────────────────────────────────────────────────────────── */
+        header {
+            text-align: center;
+        }
+
+        .logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .logo-icon {
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--text-1), var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        header p {
+            color: var(--text-2);
+            font-size: .95rem;
+            margin-top: 6px;
+        }
+
+        .badge {
+            display: inline-block;
+            background: rgba(108, 99, 255, .18);
+            color: var(--accent2);
+            border: 1px solid rgba(108, 99, 255, .3);
+            border-radius: 100px;
+            padding: 2px 10px;
+            font-size: .75rem;
+            font-weight: 500;
+            letter-spacing: .5px;
+            margin-top: 10px;
+        }
+
+        /* ── Card ──────────────────────────────────────────────────────────── */
+        .card {
+            background: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 28px 32px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(12px);
+            transition: border-color .3s;
+        }
+
+        .card:hover {
+            border-color: rgba(108, 99, 255, .25);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .card-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .card-icon.purple {
+            background: rgba(108, 99, 255, .2);
+        }
+
+        .card-icon.green {
+            background: rgba(52, 211, 153, .15);
+        }
+
+        .card-header h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .card-header span {
+            font-size: .8rem;
+            color: var(--text-3);
+            font-weight: 400;
+            margin-left: auto;
+        }
+
+        /* ── Drop Zone ─────────────────────────────────────────────────────── */
+        .drop-zone {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 36px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color .25s, background .25s;
+            position: relative;
+        }
+
+        .drop-zone:hover,
+        .drop-zone.drag-over {
+            border-color: var(--accent);
+            background: rgba(108, 99, 255, .06);
+        }
+
+        .drop-zone input[type="file"] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+            width: 100%;
+            height: 100%;
+        }
+
+        .drop-zone .dz-icon {
+            font-size: 2.4rem;
+            margin-bottom: 10px;
+        }
+
+        .drop-zone p {
+            color: var(--text-2);
+            font-size: .9rem;
+        }
+
+        .drop-zone p strong {
+            color: var(--accent2);
+        }
+
+        .drop-zone .dz-hint {
+            color: var(--text-3);
+            font-size: .78rem;
+            margin-top: 4px;
+        }
+
+        /* ── Buttons ───────────────────────────────────────────────────────── */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 22px;
+            border-radius: 10px;
+            font-size: .88rem;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: transform .15s, box-shadow .2s, opacity .2s;
+            font-family: inherit;
+        }
+
+        .btn:active {
+            transform: scale(.96);
+        }
+
+        .btn:disabled {
+            opacity: .45;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: #fff;
+            box-shadow: 0 4px 18px rgba(108, 99, 255, .35);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            box-shadow: 0 6px 24px rgba(108, 99, 255, .5);
+        }
+
+        .btn-mic {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            font-size: 2rem;
+            background: linear-gradient(135deg, var(--green), #059669);
+            box-shadow: 0 0 0 0 rgba(52, 211, 153, .4);
+            transition: transform .15s, box-shadow .3s;
+            position: relative;
+        }
+
+        .btn-mic:hover {
+            transform: scale(1.06);
+        }
+
+        .btn-mic.recording {
+            background: linear-gradient(135deg, var(--red), #dc2626);
+            animation: pulse 1.4s infinite;
+            box-shadow: 0 0 0 12px rgba(248, 113, 113, .2);
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(248, 113, 113, .5);
+            }
+
+            70% {
+                box-shadow: 0 0 0 18px rgba(248, 113, 113, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(248, 113, 113, 0);
+            }
+        }
+
+        /* ── Mic section ───────────────────────────────────────────────────── */
+        .mic-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            padding: 8px 0;
+        }
+
+        .mic-status {
+            font-size: .82rem;
+            color: var(--text-3);
+            letter-spacing: .3px;
+        }
+
+        .mic-status.active {
+            color: var(--red);
+            font-weight: 500;
+        }
+
+        /* ── Waveform bars ─────────────────────────────────────────────────── */
+        .waveform {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            height: 28px;
+            opacity: 0;
+            transition: opacity .3s;
+        }
+
+        .waveform.active {
+            opacity: 1;
+        }
+
+        .waveform .bar {
+            width: 3px;
+            border-radius: 2px;
+            background: var(--red);
+            animation: wave 0.8s ease-in-out infinite alternate;
+            transform-origin: bottom;
+        }
+
+        .waveform .bar:nth-child(1) {
+            height: 10px;
+            animation-delay: 0s;
+        }
+
+        .waveform .bar:nth-child(2) {
+            height: 20px;
+            animation-delay: .1s;
+        }
+
+        .waveform .bar:nth-child(3) {
+            height: 14px;
+            animation-delay: .2s;
+        }
+
+        .waveform .bar:nth-child(4) {
+            height: 24px;
+            animation-delay: .15s;
+        }
+
+        .waveform .bar:nth-child(5) {
+            height: 18px;
+            animation-delay: .05s;
+        }
+
+        .waveform .bar:nth-child(6) {
+            height: 10px;
+            animation-delay: .25s;
+        }
+
+        .waveform .bar:nth-child(7) {
+            height: 22px;
+            animation-delay: .1s;
+        }
+
+        @keyframes wave {
+            from {
+                transform: scaleY(.4);
+                opacity: .6;
+            }
+
+            to {
+                transform: scaleY(1);
+                opacity: 1;
+            }
+        }
+
+        /* ── Transcript Box ────────────────────────────────────────────────── */
+        .transcript-box {
+            background: rgba(0, 0, 0, .3);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px 18px;
+            min-height: 90px;
+            font-size: .9rem;
+            line-height: 1.7;
+            color: var(--text-1);
+            position: relative;
+            word-break: break-word;
+        }
+
+        .transcript-box .empty-hint {
+            color: var(--text-3);
+            font-style: italic;
+            font-size: .85rem;
+        }
+
+        .transcript-box .partial-text {
+            color: var(--text-3);
+        }
+
+        .transcript-box .final-text {
+            color: var(--text-1);
+        }
+
+        .transcript-label {
+            font-size: .72rem;
+            font-weight: 600;
+            letter-spacing: .8px;
+            text-transform: uppercase;
+            color: var(--text-3);
+            margin-bottom: 8px;
+        }
+
+        /* ── Status pill ───────────────────────────────────────────────────── */
+        .status-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--text-3);
+        }
+
+        .status-dot.ready {
+            background: var(--green);
+        }
+
+        .status-dot.loading {
+            background: #fbbf24;
+            animation: blink 1s infinite;
+        }
+
+        .status-dot.error {
+            background: var(--red);
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: .3;
+            }
+        }
+
+        .status-text {
+            font-size: .78rem;
+            color: var(--text-2);
+        }
+
+        /* ── Upload actions ────────────────────────────────────────────────── */
+        .upload-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+
+        .selected-file {
+            flex: 1;
+            font-size: .82rem;
+            color: var(--text-2);
+            background: rgba(255, 255, 255, .04);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 12px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .selected-file.has-file {
+            color: var(--accent2);
+        }
+
+        /* ── Divider ───────────────────────────────────────────────────────── */
+        .divider {
+            border: none;
+            border-top: 1px solid var(--border);
+            margin: 4px 0;
+        }
+
+        /* ── Copy btn ──────────────────────────────────────────────────────── */
+        .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(255, 255, 255, .06);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-2);
+            font-size: .72rem;
+            padding: 3px 9px;
+            cursor: pointer;
+            transition: background .2s;
+            font-family: inherit;
+        }
+
+        .copy-btn:hover {
+            background: rgba(255, 255, 255, .12);
+        }
+
+        /* ── Responsive ────────────────────────────────────────────────────── */
+        @media (max-width: 560px) {
+            .card {
+                padding: 20px 18px;
+            }
+
+            .page {
+                padding: 28px 14px 60px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="page">
+
+        <!-- Header -->
+        <header>
+            <div class="logo">
+                <div class="logo-icon">🎙️</div>
+                <h1>Vosk STT</h1>
+            </div>
+            <p>Offline speech recognition powered by <strong>Vosk</strong> + <strong>FastAPI</strong></p>
+            <span class="badge">OFFLINE · NO CLOUD</span>
+        </header>
+
+        <!-- ─── Card 1: File Upload ─────────────────────────────────────────── -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon purple">📂</div>
+                <h2>Upload WAV File</h2>
+                <span>mono 16-bit PCM</span>
+            </div>
+
+            <!-- Drop zone -->
+            <div class="drop-zone" id="dropZone">
+                <input type="file" id="fileInput" accept=".wav" />
+                <div class="dz-icon">🔊</div>
+                <p><strong>Click to browse</strong> or drag & drop your WAV file</p>
+                <p class="dz-hint">Must be Mono · 16-bit · PCM · .wav</p>
+            </div>
+
+            <!-- Actions -->
+            <div class="upload-actions">
+                <div class="selected-file" id="selectedFileName">No file selected</div>
+                <button class="btn btn-primary" id="transcribeBtn" disabled>
+                    ✦ Transcribe
+                </button>
+            </div>
+
+            <!-- Status -->
+            <div class="status-row">
+                <div class="status-dot" id="fileStatusDot"></div>
+                <span class="status-text" id="fileStatusText">Awaiting file…</span>
+            </div>
+
+            <hr class="divider" style="margin: 16px 0 14px;" />
+
+            <!-- Transcript -->
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                <div class="transcript-label" style="margin-bottom:0">Transcript</div>
+                <button class="copy-btn" id="fileCopyBtn" style="display:none;position:static;"
+                    onclick="copyText('fileTranscript')">Copy</button>
+            </div>
+            <div class="transcript-box" id="fileTranscript" aria-live="polite">
+                <span class="empty-hint">Your transcript will appear here…</span>
+            </div>
+        </div>
+
+        <!-- ─── Card 2: Live Microphone ─────────────────────────────────────── -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon green">🎧</div>
+                <h2>Live Microphone</h2>
+                <span>WebSocket · real-time</span>
+            </div>
+
+            <div class="mic-center">
+                <div class="waveform" id="waveform">
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                </div>
+
+                <button class="btn-mic" id="micBtn" title="Click to start recording">🎤</button>
+
+                <span class="mic-status" id="micStatus">Click to start recording</span>
+            </div>
+
+            <!-- Status -->
+            <div class="status-row" style="justify-content:center; margin-top:8px;">
+                <div class="status-dot" id="wsStatusDot"></div>
+                <span class="status-text" id="wsStatusText">WebSocket idle</span>
+            </div>
+
+            <hr class="divider" style="margin: 16px 0 14px;" />
+
+            <!-- Transcript -->
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                <div class="transcript-label" style="margin-bottom:0">Live Transcript</div>
+                <button class="copy-btn" id="micCopyBtn" style="display:none;position:static;"
+                    onclick="copyText('micTranscript')">Copy</button>
+            </div>
+            <div class="transcript-box" id="micTranscript" aria-live="polite">
+                <span class="empty-hint">Your real-time transcript will appear here…</span>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /* ── Config ─────────────────────────────────────────────────────────── */
+        const API_BASE = 'http://localhost:8000';
+        const WS_BASE = 'ws://localhost:8000';
+
+        /* ── Utility ─────────────────────────────────────────────────────────── */
+        function setStatus(dotId, textId, type, msg) {
+            const dot = document.getElementById(dotId);
+            const text = document.getElementById(textId);
+            dot.className = 'status-dot ' + type;
+            text.textContent = msg;
+        }
+
+        function copyText(boxId) {
+            const box = document.getElementById(boxId);
+            const text = box.innerText.replace(/^Copy$/, '').trim();
+            navigator.clipboard.writeText(text).catch(() => { });
+        }
+
+        function setTranscript(boxId, html, showCopyId) {
+            const box = document.getElementById(boxId);
+            box.innerHTML = html;
+            const btn = document.getElementById(showCopyId);
+            if (btn) btn.style.display = 'inline-block';
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           SECTION 1 — WAV FILE UPLOAD
+        ══════════════════════════════════════════════════════════════════════ */
+        const fileInput = document.getElementById('fileInput');
+        const dropZone = document.getElementById('dropZone');
+        const transcribeBtn = document.getElementById('transcribeBtn');
+        const selectedName = document.getElementById('selectedFileName');
+
+        let selectedFile = null;
+
+        function handleFileSelect(file) {
+            if (!file) return;
+            selectedFile = file;
+            selectedName.textContent = file.name;
+            selectedName.classList.add('has-file');
+            transcribeBtn.disabled = false;
+            setStatus('fileStatusDot', 'fileStatusText', 'ready', 'File ready — click Transcribe');
+        }
+
+        fileInput.addEventListener('change', () => handleFileSelect(fileInput.files[0]));
+
+        // Drag & drop
+        dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+        dropZone.addEventListener('drop', e => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            handleFileSelect(e.dataTransfer.files[0]);
+        });
+
+        transcribeBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+
+            transcribeBtn.disabled = true;
+            setStatus('fileStatusDot', 'fileStatusText', 'loading', 'Transcribing…');
+            document.getElementById('fileTranscript').innerHTML =
+                '<span class="empty-hint">Processing audio…</span>';
+
+            const form = new FormData();
+            form.append('file', selectedFile);
+
+            try {
+                const res = await fetch(`${API_BASE}/transcribe`, { method: 'POST', body: form });
+                const data = await res.json();
+
+                if (!res.ok) {
+                    throw new Error(data.detail || `HTTP ${res.status}`);
+                }
+
+                const transcript = data.transcript || '(no speech recognised)';
+                const duration = data.audio_info?.duration_seconds ?? '?';
+                const sr = data.audio_info?.sample_rate ?? '?';
+
+                setTranscript('fileTranscript',
+                    `<span class="final-text">${escapeHtml(transcript)}</span>
+         <br/><br/>
+         <span style="font-size:.75rem;color:var(--text-3)">
+           ⏱ ${duration}s &nbsp;·&nbsp; ${sr} Hz &nbsp;·&nbsp; ${data.parts?.length ?? 0} phrase(s)
+         </span>`,
+                    'fileCopyBtn'
+                );
+                setStatus('fileStatusDot', 'fileStatusText', 'ready', 'Done ✓');
+            } catch (err) {
+                document.getElementById('fileTranscript').innerHTML =
+                    `<span style="color:var(--red)">⚠ ${escapeHtml(err.message)}</span>`;
+                setStatus('fileStatusDot', 'fileStatusText', 'error', 'Error — see above');
+            } finally {
+                transcribeBtn.disabled = false;
+            }
+        });
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           SECTION 2 — LIVE MICROPHONE via WebSocket
+        ══════════════════════════════════════════════════════════════════════ */
+        const micBtn = document.getElementById('micBtn');
+        const micStatus = document.getElementById('micStatus');
+        const waveform = document.getElementById('waveform');
+
+        let mediaRecorder = null;
+        let audioContext = null;
+        let ws = null;
+        let isRecording = false;
+        let fullTranscript = '';  // accumulates final results
+
+        // Target sample rate expected by the Vosk WebSocket endpoint
+        const TARGET_SR = 16000;
+
+        micBtn.addEventListener('click', () => {
+            isRecording ? stopRecording() : startRecording();
+        });
+
+        async function startRecording() {
+            fullTranscript = '';
+            document.getElementById('micTranscript').innerHTML =
+                '<span class="empty-hint">Listening…</span>';
+            document.getElementById('micCopyBtn').style.display = 'none';
+
+            // 1) Open WebSocket
+            try {
+                ws = new WebSocket(`${WS_BASE}/ws/transcribe`);
+            } catch (err) {
+                setStatus('wsStatusDot', 'wsStatusText', 'error', 'Cannot connect to server');
+                return;
+            }
+            setStatus('wsStatusDot', 'wsStatusText', 'loading', 'Connecting…');
+
+            ws.onopen = () => setStatus('wsStatusDot', 'wsStatusText', 'ready', 'Connected · streaming');
+            ws.onerror = () => setStatus('wsStatusDot', 'wsStatusText', 'error', 'WebSocket error');
+            ws.onmessage = (evt) => {
+                const msg = JSON.parse(evt.data);
+                updateLiveTranscript(msg.type, msg.text || '');
+            };
+            ws.onclose = () => {
+                setStatus('wsStatusDot', 'wsStatusText', '', 'WebSocket closed');
+                micBtn.classList.remove('recording');
+                micBtn.textContent = '🎤';
+                micStatus.textContent = 'Click to start recording';
+                micStatus.classList.remove('active');
+                waveform.classList.remove('active');
+                isRecording = false;
+            };
+
+            // 2) Capture microphone
+            let stream;
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+            } catch (err) {
+                setStatus('wsStatusDot', 'wsStatusText', 'error', 'Microphone permission denied');
+                ws.close();
+                return;
+            }
+
+            // 3) Resample to 16 kHz PCM using AudioContext + ScriptProcessorNode
+            audioContext = new AudioContext({ sampleRate: TARGET_SR });
+            const source = audioContext.createMediaStreamSource(stream);
+            const processor = audioContext.createScriptProcessor(4096, 1, 1);
+
+            processor.onaudioprocess = (e) => {
+                if (!ws || ws.readyState !== WebSocket.OPEN) return;
+                const float32 = e.inputBuffer.getChannelData(0);
+                const int16 = float32ToInt16(float32);
+                ws.send(int16.buffer);
+            };
+
+            source.connect(processor);
+            processor.connect(audioContext.destination);
+
+            // Store refs for cleanup
+            micBtn._stream = stream;
+            micBtn._processor = processor;
+            micBtn._source = source;
+
+            // 4) Update UI
+            isRecording = true;
+            micBtn.classList.add('recording');
+            micBtn.textContent = '⏹';
+            micStatus.textContent = 'Recording… click to stop';
+            micStatus.classList.add('active');
+            waveform.classList.add('active');
+        }
+
+        function stopRecording() {
+            // Stop mic tracks
+            if (micBtn._stream) micBtn._stream.getTracks().forEach(t => t.stop());
+            if (micBtn._processor) micBtn._processor.disconnect();
+            if (micBtn._source) micBtn._source.disconnect();
+            if (audioContext) audioContext.close();
+
+            // Tell server we're done — it will flush and close
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send('DONE');
+                micStatus.textContent = 'Processing final result…';
+            }
+            isRecording = false;
+        }
+
+        function updateLiveTranscript(type, text) {
+            const box = document.getElementById('micTranscript');
+            if (type === 'final' && text) {
+                fullTranscript += (fullTranscript ? ' ' : '') + text;
+                box.innerHTML =
+                    `<span class="final-text">${escapeHtml(fullTranscript)}</span>`;
+                document.getElementById('micCopyBtn').style.display = 'inline-block';
+            } else if (type === 'partial' && text) {
+                box.innerHTML =
+                    `<span class="final-text">${escapeHtml(fullTranscript)}</span>` +
+                    (fullTranscript ? ' ' : '') +
+                    `<span class="partial-text">${escapeHtml(text)}</span>`;
+            }
+        }
+
+        /* ── Helpers ─────────────────────────────────────────────────────────── */
+        function float32ToInt16(float32) {
+            const int16 = new Int16Array(float32.length);
+            for (let i = 0; i < float32.length; i++) {
+                const s = Math.max(-1, Math.min(1, float32[i]));
+                int16[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+            }
+            return int16;
+        }
+
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+    </script>
+</body>
+
+</html>

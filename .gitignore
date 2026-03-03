@@ -1,0 +1,74 @@
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# ── Virtual environment ───────────────────────────────────────────────────────
+virtenv/
+venv/
+env/
+.venv/
+
+# ── Vosk models (large binary files — download separately) ───────────────────
+# Small model is included (all files < 100 MB, safe for GitHub)
+vosk-api/vosk-model-en-us-0.22/
+vosk-api/bigger-vosk/
+
+# ── Non-Python language bindings (not needed for this project) ───────────────
+vosk-api/android/
+vosk-api/c/
+vosk-api/csharp/
+vosk-api/go/
+vosk-api/ios/
+vosk-api/java/
+vosk-api/kotlin/
+vosk-api/nodejs/
+vosk-api/ruby/
+vosk-api/rust/
+vosk-api/webjs/
+vosk-api/src/
+vosk-api/training/
+vosk-api/travis/
+vosk-api/.travis.yml
+vosk-api/CMakeLists.txt
+
+# ── Large zip archives ────────────────────────────────────────────────────────
+vosk-api/*.zip
+vosk-api/**/*.zip
+
+# ── Training / dataset files ──────────────────────────────────────────────────
+vosk-api/python/example/accent_data/
+vosk-api/python/example/accented_data/
+vosk-api/python/example/mexican_mono.wav
+vosk-api/python/example/mexican.wav
+vosk-api/python/example/my_voice.wav
+vosk-api/testing.wav
+
+# ── Entire vosk-api sub-repo (it has its own .git) ────────────────────────────
+# Uncomment the line below to exclude the whole cloned vosk-api repo.
+# If you want to keep it as a submodule, use: git submodule add <url> vosk-api
+# vosk-api/
+
+# ── macOS ─────────────────────────────────────────────────────────────────────
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+
+# ── IDEs ──────────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ── Logs & temp ───────────────────────────────────────────────────────────────
+*.log
+*.tmp
