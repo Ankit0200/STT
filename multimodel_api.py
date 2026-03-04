@@ -35,7 +35,7 @@ logger = logging.getLogger(__name__)
 SetLogLevel(-1)
 
 # ── Model paths ────────────────────────────────────────────────────────────────
-BASE = "/Users/ankitdevkota/Desktop/Research_zhou/vosk/vosk-api"
+BASE = "c:/Users/TOBE/speech to text/STT/vosk-api"
 
 MODEL_CONFIGS: list[dict[str, Any]] = [
     {
