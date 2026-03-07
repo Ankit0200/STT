@@ -28,6 +28,7 @@
       --text-1: #1a1a2e;
       --text-2: #4a4a5a;
       --text-3: #7a7a8a;
+      --text-4: #bdbdbd;
       --green: #16a34a;
       --red: #dc2626;
       --amber: #d97706;
@@ -98,7 +99,134 @@
       font-weight: 500;
     }
 
-    /* ── Model Overview Cards (top section) ─────────────────────────── */
+    /* ── Participant Section ─────────────────────────────────────────── */
+    .participant-bar {
+      background: rgba(255, 255, 255, .7);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 24px;
+      margin-bottom: 24px;
+      display: flex;
+      gap: 20px;
+      align-items: center;
+      backdrop-filter: blur(8px);
+      box-shadow: var(--shadow);
+    }
+
+    .participant-input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .participant-input-group label {
+      font-size: .7rem;
+      font-weight: 700;
+      color: var(--text-3);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+
+    .participant-input-group input {
+      background: rgba(0, 0, 0, .04);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: .9rem;
+      color: var(--text-1);
+      transition: border-color .2s;
+    }
+
+    .participant-input-group input:focus {
+      outline: none;
+      border-color: var(--m0);
+    }
+
+    .begin-btn {
+      background: var(--m0);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 24px;
+      font-weight: 700;
+      font-size: .85rem;
+      cursor: pointer;
+      transition: all .2s;
+      box-shadow: 0 4px 12px rgba(108, 99, 255, 0.3);
+    }
+
+    .begin-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(108, 99, 255, 0.4);
+    }
+
+    .begin-btn:active {
+      transform: translateY(0);
+    }
+
+    .begin-btn:disabled {
+      background: #ccc;
+      color: #999;
+      box-shadow: none;
+      cursor: not-allowed;
+      opacity: 0.7;
+    }
+
+    /* ── Empty State ────────────────────────────────────────────────── */
+    #emptyState {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-3);
+      background: rgba(255, 255, 255, 0.4);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      margin-top: 20px;
+    }
+
+    #emptyState h2 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text-2);
+    }
+
+    #emptyState p {
+      font-size: .9rem;
+    }
+
+    /* ── Test Interface Container ───────────────────────────────────── */
+    #testInterface {
+      display: none;
+      /* Hidden by default */
+      animation: fadeIn 0.4s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ── Timestamp badges ───────────────────────────────────────────── */
+    .word-timestamp {
+      font-size: .65rem;
+      font-family: 'Monaco', 'Consolas', monospace;
+      color: var(--text-3);
+      background: rgba(0, 0, 0, .05);
+      padding: 1px 4px;
+      border-radius: 4px;
+      margin-right: 2px;
+      vertical-align: middle;
+    }
+
     .model-overview {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -254,6 +382,33 @@
       margin-bottom: 20px;
       text-align: center;
       backdrop-filter: blur(6px);
+      position: relative;
+    }
+
+    .mode-toggle {
+      display: inline-flex;
+      background: rgba(0, 0, 0, .05);
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+
+    .mode-btn {
+      padding: 6px 16px;
+      border-radius: 9px;
+      font-size: .75rem;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text-3);
+      transition: all .2s;
+    }
+
+    .mode-btn.active {
+      background: #fff;
+      color: var(--text-1);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
     }
 
     .prompt-label {
@@ -786,61 +941,77 @@
       </div>
     </div>
 
-    <!-- ── Model Overview (top section) ──────────────────────────────── -->
-    <div class="model-overview" id="modelOverview">
-      <!-- Populated by JS after /models fetch -->
+    <!-- ── Participant Setup ─────────────────────────────────────── -->
+    <div class="participant-bar">
+      <div class="participant-input-group">
+        <label for="pName">Participant Name</label>
+        <input type="text" id="pName" placeholder="e.g. John Doe" oninput="checkInputs()" />
+      </div>
+      <div class="participant-input-group">
+        <label for="pId">Participant ID</label>
+        <input type="text" id="pId" placeholder="e.g. P-101" oninput="checkInputs()" />
+      </div>
+      <button class="begin-btn" id="beginBtn" onclick="beginTest()" disabled>Begin Test →</button>
     </div>
 
-    <!-- ── Accuracy Strip ────────────────────────────────────────────── -->
-    <div class="accuracy-strip" id="accuracyStrip">
-      <!-- Populated by JS after /models fetch -->
-    </div>
-
-    <!-- ── Prompt Zone ───────────────────────────────────────────────── -->
-    <div class="prompt-zone">
-      <div class="prompt-label">🎤 Please say the following phrase</div>
-      <div class="prompt-text" id="promptText">Loading…</div>
-      <div class="prompt-counter" id="promptCounter"></div>
-    </div>
-
-    <!-- ── Record Bar ────────────────────────────────────────────────── -->
-    <div class="record-bar">
-      <div class="waveform" id="waveform">
-        <div class="bar"></div>
-        <div class="bar"></div>
-        <div class="bar"></div>
-        <div class="bar"></div>
-        <div class="bar"></div>
-        <div class="bar"></div>
-        <div class="bar"></div>
+    <div id="testInterface">
+      <!-- ── Prompt Zone ───────────────────────────────────────────────── -->
+      <div class="prompt-zone">
+        <div class="mode-toggle">
+          <button class="mode-btn active" id="modeSentences" onclick="setMode('sentences')">Sentences</button>
+          <button class="mode-btn" id="modeWords" onclick="setMode('words')">Words</button>
+        </div>
+        <div class="prompt-label" id="promptLabel">🎤 Please say the following phrase</div>
+        <div class="prompt-text" id="promptText">Loading…</div>
+        <div class="prompt-counter" id="promptCounter"></div>
       </div>
 
-      <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
-        <button class="mic-btn" id="micBtn" title="Click to record">🎤</button>
-        <div class="record-status" id="recordStatus">Click mic to start</div>
-        <div class="timer" id="timer"></div>
+      <!-- ── Model Cards ───────────────────────────────────────────────── -->
+      <div class="cards-grid" id="cardsGrid">
+        <!-- Populated by JS -->
       </div>
 
-      <div class="waveform" id="waveform2" style="transform:scaleX(-1)">
-        <div class="bar"></div>
-        <div class="bar"></div>
-        <div class="bar"></div>
-        <div class="bar"></div>
-        <div class="bar"></div>
-        <div class="bar"></div>
-        <div class="bar"></div>
+      <!-- ── Record Bar ────────────────────────────────────────────────── -->
+      <div class="record-bar">
+        <div class="waveform" id="waveform">
+          <div class="bar"></div>
+          <div class="bar"></div>
+          <div class="bar"></div>
+          <div class="bar"></div>
+          <div class="bar"></div>
+          <div class="bar"></div>
+          <div class="bar"></div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+          <button class="mic-btn" id="micBtn" title="Click to record">🎤</button>
+          <div class="record-status" id="recordStatus">Click mic to start</div>
+          <div class="timer" id="timer"></div>
+        </div>
+
+        <div class="waveform" id="waveform2" style="transform:scaleX(-1)">
+          <div class="bar"></div>
+          <div class="bar"></div>
+          <div class="bar"></div>
+          <div class="bar"></div>
+          <div class="bar"></div>
+          <div class="bar"></div>
+          <div class="bar"></div>
+        </div>
+      </div>
+
+      <!-- ── Next Prompt ───────────────────────────────────────────────── -->
+      <div class="next-row">
+        <button class="btn btn-ghost" id="prevBtn" onclick="changePrompt(-1)">← Prev Prompt</button>
+        <button class="btn btn-primary" id="nextBtn" onclick="changePrompt(1)">Next Prompt →</button>
       </div>
     </div>
 
-    <!-- ── Model Cards ───────────────────────────────────────────────── -->
-    <div class="cards-grid" id="cardsGrid">
-      <!-- Populated by JS -->
-    </div>
-
-    <!-- ── Next Prompt ───────────────────────────────────────────────── -->
-    <div class="next-row">
-      <button class="btn btn-ghost" id="prevBtn" onclick="changePrompt(-1)">← Prev Prompt</button>
-      <button class="btn btn-primary" id="nextBtn" onclick="changePrompt(1)">Next Prompt →</button>
+    <!-- ── Empty State ─────────────────────────────────────────────── -->
+    <div id="emptyState">
+      <div style="font-size: 3rem; margin-bottom: 16px; opacity: 0.3;">📋</div>
+      <h2>Ready to start?</h2>
+      <p>Please enter the participant details above to unlock the testing interface.</p>
     </div>
 
   </div>
@@ -859,7 +1030,7 @@
     /* ═══════════════════════════════════════════════════════════════════════════
        PROMPT BANK  (clinically-relevant phoneme variety)
     ══════════════════════════════════════════════════════════════════════════ */
-    const PROMPTS = [
+    const SENTENCE_PROMPTS = [
       "Please call Stella",
       "The rainbow is a division of white light",
       "How much wood would a woodchuck chuck",
@@ -882,10 +1053,20 @@
       "A proper copper coffee pot",
     ];
 
+    const WORD_PROMPTS = [
+      "Apple", "Banana", "Cat", "Dog", "Elephant",
+      "Flower", "Guitar", "House", "Island", "Jungle",
+      "Kangaroo", "Lemon", "Mountain", "Notebook", "Ocean",
+      "Piano", "Queen", "Rocket", "Sunrise", "Tiger",
+      "Umbrella", "Violin", "Waterfall", "Xylophone", "Yacht",
+      "Zebra", "Blueberry", "Crystal", "Dragonfly", "Echo"
+    ];
+
     /* ═══════════════════════════════════════════════════════════════════════════
        STATE
     ══════════════════════════════════════════════════════════════════════════ */
     let models = [];           // from /models
+    let currentMode = 'sentences'; // 'sentences' or 'words'
     let promptIdx = 0;
     let isRecording = false;
     let ws = null;
@@ -901,8 +1082,6 @@
     ══════════════════════════════════════════════════════════════════════════ */
     (async () => {
       await loadModels();
-      renderModelOverview();
-      renderAccuracyStrip();
       renderCards();
       updatePromptDisplay();
       await refreshAccuracy();
@@ -917,9 +1096,9 @@
       } catch {
         setServerStatus('error', 'Cannot reach localhost:8001');
         models = [
-          { id: 0, name: 'Small EN-US 0.15', tag: 'SMALL', wer_label: '~10% WER', color: '#7c6fff', description: 'Lightweight small model' },
-          { id: 1, name: 'Bigger (Appen Kaldi)', tag: 'LARGE', wer_label: '5.69% WER', color: '#34d399', description: 'Full Appen Kaldi model' },
-          { id: 2, name: 'Bigger + Word Timing', tag: 'LARGE+', wer_label: '5.69%+', color: '#f59e0b', description: 'Same model + word timestamps' },
+          { id: 0, name: 'Vosk', tag: 'VOSK', wer_label: '~10% WER', color: '#7c6fff', description: 'Offline speech recognition' },
+          { id: 1, name: 'Whisper', tag: 'WHISPR', wer_label: 'Surrogate', color: '#34d399', description: 'OpenAI Whisper' },
+          { id: 2, name: 'Wav2Vec', tag: 'W2V2', wer_label: 'Surrogate+', color: '#f59e0b', description: 'Meta Wav2Vec 2.0' },
         ];
       }
       cardStates = models.map(() => ({ finalText: '', partialText: '', evaluated: false }));
@@ -928,19 +1107,71 @@
     /* ══════════════════════════════════════════════════════════════════
        PROMPT
     ════════════════════════════════════════════════════════════════ */
+    function getActiveBank() {
+      return currentMode === 'sentences' ? SENTENCE_PROMPTS : WORD_PROMPTS;
+    }
+
     function updatePromptDisplay() {
+      const bank = getActiveBank();
       const el = document.getElementById('promptText');
       el.classList.add('fading');
       setTimeout(() => {
-        el.textContent = PROMPTS[promptIdx];
+        el.textContent = bank[promptIdx];
         document.getElementById('promptCounter').textContent =
-          `Phrase ${promptIdx + 1} of ${PROMPTS.length}`;
+          `${currentMode === 'sentences' ? 'Phrase' : 'Word'} ${promptIdx + 1} of ${bank.length}`;
         el.classList.remove('fading');
       }, 200);
     }
 
+    function setMode(mode) {
+      if (currentMode === mode) return;
+      currentMode = mode;
+      promptIdx = 0;
+
+      // UI update
+      document.getElementById('modeSentences').classList.toggle('active', mode === 'sentences');
+      document.getElementById('modeWords').classList.toggle('active', mode === 'words');
+      document.getElementById('promptLabel').textContent =
+        mode === 'sentences' ? '🎤 Please say the following phrase' : '🎤 Please say the following word';
+
+      updatePromptDisplay();
+      clearCards();
+      showToast(`Switched to ${mode} mode`);
+    }
+
+    function checkInputs() {
+      const name = document.getElementById('pName').value.trim();
+      const id = document.getElementById('pId').value.trim();
+      document.getElementById('beginBtn').disabled = !(name && id);
+    }
+
+    function beginTest() {
+      const name = document.getElementById('pName').value.trim();
+      const id = document.getElementById('pId').value.trim();
+
+      if (!name || !id) {
+        showToast('Please enter both Participant Name and ID');
+        return;
+      }
+
+      // Hide inputs/button lock
+      document.getElementById('pName').disabled = true;
+      document.getElementById('pId').disabled = true;
+      document.getElementById('beginBtn').style.display = 'none';
+
+      // Show interface
+      const interfaceEl = document.getElementById('testInterface');
+      interfaceEl.style.display = 'block';
+
+      // Hide empty state
+      document.getElementById('emptyState').style.display = 'none';
+
+      showToast('Testing interface ready');
+    }
+
     function changePrompt(dir) {
-      promptIdx = (promptIdx + dir + PROMPTS.length) % PROMPTS.length;
+      const bank = getActiveBank();
+      promptIdx = (promptIdx + dir + bank.length) % bank.length;
       updatePromptDisplay();
       clearCards();
     }
@@ -1053,7 +1284,7 @@
       }).join('');
     }
 
-    function updateCardLive(modelId, type, text) {
+    function updateCardLive(modelId, type, text, resultDict = null) {
       const st = cardStates[modelId];
       const empty = document.getElementById(`t-empty-${modelId}`);
       const partEl = document.getElementById(`t-partial-${modelId}`);
@@ -1070,12 +1301,22 @@
           span.id = `t-partial-${modelId}`;
           document.getElementById(`ta-${modelId}`).appendChild(span);
         }
-        if (document.getElementById(`t-partial-${modelId}`))
-          document.getElementById(`t-partial-${modelId}`).textContent = text;
+        const pe = document.getElementById(`t-partial-${modelId}`);
+        if (pe) pe.textContent = text;
         if (label) { label.textContent = 'LIVE'; label.style.color = 'var(--red)'; }
 
       } else if (type === 'final' && text) {
-        st.finalText = (st.finalText ? st.finalText + ' ' : '') + text;
+        // Format final text with timestamps if available
+        let formattedText = '';
+        if (resultDict && resultDict.result && resultDict.result.length > 0) {
+          formattedText = resultDict.result.map(w =>
+            `<span class="word-timestamp">[${w.start.toFixed(2)}s]</span>${esc(w.word)}`
+          ).join(' ');
+        } else {
+          formattedText = esc(text);
+        }
+
+        st.finalText = (st.finalText ? st.finalText + ' ' : '') + formattedText;
         st.partialText = '';
 
         // Clear partial
@@ -1090,7 +1331,7 @@
           fe.id = `t-final-${modelId}`;
           document.getElementById(`ta-${modelId}`).appendChild(fe);
         }
-        fe.textContent = st.finalText;
+        fe.innerHTML = st.finalText;
         if (label) { label.textContent = 'FINAL'; label.style.color = 'var(--green)'; }
 
         // Show eval buttons
@@ -1127,8 +1368,10 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             model_id: modelId,
-            prompt: PROMPTS[promptIdx],
-            transcript: st.finalText,
+            participant_name: document.getElementById('pName').value,
+            participant_id: document.getElementById('pId').value,
+            prompt: getActiveBank()[promptIdx],
+            transcript: st.finalText.replace(/<[^>]*>/g, ''), // Strip span tags for storage
             correct,
           }),
         });
@@ -1163,7 +1406,7 @@
       ws.onmessage = (evt) => {
         const msg = JSON.parse(evt.data);
         if (msg.type === 'error') { showToast('⚠ ' + msg.text); return; }
-        updateCardLive(msg.model_id, msg.type, msg.text || '');
+        updateCardLive(msg.model_id, msg.type, msg.text || '', msg.result);
       };
       ws.onclose = () => {
         setServerStatus('connected', `${models.length} models loaded`);

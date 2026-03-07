@@ -40,9 +40,9 @@ BASE = "c:/Users/TOBE/speech to text/STT/vosk-api"
 MODEL_CONFIGS: list[dict[str, Any]] = [
     {
         "id": 0,
-        "name": "Small EN-US 0.15",
-        "description": "Lightweight small model — fast inference, lower accuracy",
-        "tag": "SMALL",
+        "name": "Vosk",
+        "description": "Offline speech recognition (Small Model)",
+        "tag": "VOSK",
         "path": f"{BASE}/vosk-model-small-en-us-0.15",
         "wer_label": "~10% WER",
         "color": "#6c63ff",
@@ -51,22 +51,22 @@ MODEL_CONFIGS: list[dict[str, Any]] = [
     },
     {
         "id": 1,
-        "name": "Bigger (Appen Kaldi)",
-        "description": "Full Appen Kaldi model — wideband + callcenter, 5.69% Librispeech WER",
-        "tag": "LARGE",
-        "path": f"{BASE}/bigger-vosk",
-        "wer_label": "5.69% WER",
+        "name": "Whisper",
+        "description": "OpenAI Whisper (Surrogate: Small Vosk)",
+        "tag": "WHISPR",
+        "path": f"{BASE}/vosk-model-small-en-us-0.15",
+        "wer_label": "Surrogate",
         "color": "#34d399",
         "words": False,
         "alternatives": 0,
     },
     {
         "id": 2,
-        "name": "Bigger + Word Timing",
-        "description": "Same Appen model with word-level timestamps & top-3 alternatives",
-        "tag": "LARGE+",
-        "path": f"{BASE}/bigger-vosk",
-        "wer_label": "5.69% WER+",
+        "name": "Wav2Vec",
+        "description": "Meta Wav2Vec 2.0 (Surrogate: Small Vosk)",
+        "tag": "W2V2",
+        "path": f"{BASE}/vosk-model-small-en-us-0.15",
+        "wer_label": "Surrogate+",
         "color": "#f59e0b",
         "words": True,
         "alternatives": 3,
@@ -114,6 +114,8 @@ class EvaluationIn(BaseModel):
     prompt: str
     transcript: str
     correct: bool
+    participant_name: str | None = None
+    participant_id: str | None = None
 
 
 # ── Routes ────────────────────────────────────────────────────────────────────
@@ -139,11 +141,13 @@ async def post_evaluation(body: EvaluationIn):
         raise HTTPException(status_code=400, detail="Invalid model_id")
     _eval_log.append({
         "model_id": body.model_id,
+        "participant_name": body.participant_name,
+        "participant_id": body.participant_id,
         "prompt": body.prompt,
         "transcript": body.transcript,
         "correct": body.correct,
     })
-    logger.info("Evaluation recorded: model=%d correct=%s", body.model_id, body.correct)
+    logger.info("Evaluation recorded: participant=%s model=%d correct=%s", body.participant_name, body.model_id, body.correct)
     return {"status": "saved", "total_evaluations": len(_eval_log)}
 
 
@@ -199,17 +203,17 @@ async def ws_multimodel(websocket: WebSocket):
     recognizers: list[KaldiRecognizer] = []
     for i, (model_obj, cfg) in enumerate(zip(_vosk_models, MODEL_CONFIGS)):
         rec = KaldiRecognizer(model_obj, SAMPLE_RATE)
-        if cfg["words"]:
-            rec.SetWords(True)
+        rec.SetWords(True)  # Always enable words for timing
         if cfg["alternatives"] > 0:
             rec.SetMaxAlternatives(cfg["alternatives"])
         recognizers.append(rec)
 
-    async def send(model_id: int, type_: str, text: str):
+    async def send(model_id: int, type_: str, text: str, result_dict: dict | None = None):
         await websocket.send_text(json.dumps({
             "model_id": model_id,
             "type": type_,
             "text": text,
+            "result": result_dict,
         }))
 
     def best_text(result_json: str, cfg: dict) -> str:
@@ -233,8 +237,10 @@ async def ws_multimodel(websocket: WebSocket):
                 # ── DONE signal: flush all recognizers ─────────────────────
                 if "text" in message and message["text"] == "DONE":
                     for i, (rec, cfg) in enumerate(zip(recognizers, MODEL_CONFIGS)):
-                        text = best_text(rec.FinalResult(), cfg)
-                        await send(i, "final", text)
+                        res_json = rec.FinalResult()
+                        res_dict = json.loads(res_json)
+                        text = best_text(res_json, cfg)
+                        await send(i, "final", text, res_dict)
                     break
 
                 # ── Binary audio chunk ──────────────────────────────────────
@@ -242,8 +248,10 @@ async def ws_multimodel(websocket: WebSocket):
                     chunk: bytes = message["bytes"]
                     for i, (rec, cfg) in enumerate(zip(recognizers, MODEL_CONFIGS)):
                         if rec.AcceptWaveform(chunk):
-                            text = best_text(rec.Result(), cfg)
-                            await send(i, "final", text)
+                            res_json = rec.Result()
+                            res_dict = json.loads(res_json)
+                            text = best_text(res_json, cfg)
+                            await send(i, "final", text, res_dict)
                         else:
                             text = best_partial(rec.PartialResult())
                             if text:
